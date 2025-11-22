@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<meta content="yes" name="apple-mobile-web-app-capable"/>
+<meta content="black-translucent" name="apple-mobile-web-app-status-bar-style"/>
+<meta content="Equipment Tracker" name="apple-mobile-web-app-title"/>
+<title>Firehouse Equipment Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+        body {
+            overscroll-behavior: none;
+        }
+    </style>
+<link href="manifest.json" rel="manifest"/><meta content="#dc141e" name="theme-color"/><link href="icons/icon-192.png" rel="apple-touch-icon"/></head>
+<body class="bg-neutral-950">
+<div id="root"></div>
+<script crossorigin="" src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin="" src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script type="text/babel">
+        const { useState, useEffect } = React;
+        const { Plus, Minus, AlertCircle, Search, MapPin, Calendar, FileText, X, Edit2, Check, Settings, Flame, Truck, Box, MessageSquare } = lucide;
+
+        function Icon({ icon: IconComponent, ...props }) {
+            const ref = React.useRef(null);
+            useEffect(() => {
+                if (ref.current) {
+                    lucide.createElement(IconComponent).renderToHTML(ref.current);
+                }
+            }, [IconComponent]);
+            return React.createElement('i', { ref, ...props });
+        }
+
+        function EquipmentTracker() {
+            const [items, setItems] = useState([]);
+            const [searchTerm, setSearchTerm] = useState('');
+            const [filterLocation, setFilterLocation] = useState('all');
+            const [showAddForm, setShowAddForm] = useState(false);
+            const [editingId, setEditingId] = useState(null);
+            const [showEquipmentManager, setShowEquipmentManager] = useState(false);
+            const [equipmentOptions, setEquipmentOptions] = useState([]);
+            const [newEquipmentName, setNewEquipmentName] = useState('');
+            const [showAlertsList, setShowAlertsList] = useState(false);
+            const [newItem, setNewItem] = useState({
+                name: '',
+                location: 'Truck',
+                expirationDate: '',
+                notes: '',
+                trackQuantity: false,
+                quantity: 1
+            });
+
+            useEffect(() => {
+                loadItems();
+                loadEquipmentOptions();
+            }, []);
+
+            useEffect(() => {
+                if (items.length === 0) {
+                    prefillSampleData();
+                }
+            }, []);
+
+            const loadEquipmentOptions = () => {
+                try {
+                    const stored = localStorage.getItem('equipment-options');
+                    if (stored) {
+                        setEquipmentOptions(JSON.parse(stored));
+                    } else {
+                        const defaultOptions = [
+                            'Oxygen Tank', 'Sterile Gauze Pads', 'Epinephrine Auto-Injector',
+                            'AED Battery', 'IV Fluid Bags', 'Nitrile Gloves', 'Tourniquet',
+                            'Blood Pressure Cuff', 'Stethoscope', 'Pulse Oximeter',
+                            'Cervical Collar', 'Backboard', 'Splints', 'Trauma Shears',
+                            'CPR Mask', 'Bandages', 'Medical Tape', 'Antiseptic Wipes',
+                            'Alcohol Swabs', 'Glucose Meter'
+                        ];
+                        setEquipmentOptions(defaultOptions);
+                        saveEquipmentOptions(defaultOptions);
+                    }
+                } catch (error) {
+                    console.log('Loading default equipment options');
+                }
+            };
+
+            const saveEquipmentOptions = (options) => {
+                try {
+                    localStorage.setItem('equipment-options', JSON.stringify(options));
+                } catch (error) {
+                    console.error('Error saving equipment options:', error);
+                }
+            };
+
+            const addEquipmentOption = () => {
+                if (!newEquipmentName.trim()) return;
+                if (equipmentOptions.includes(newEquipmentName.trim())) {
+                    alert('This equipment name already exists');
+                    return;
+                }
+                
+                const updatedOptions = [...equipmentOptions, newEquipmentName.trim()].sort();
+                setEquipmentOptions(updatedOptions);
+                saveEquipmentOptions(updatedOptions);
+                setNewEquipmentName('');
+            };
+
+            const removeEquipmentOption = (optionToRemove) => {
+                const updatedOptions = equipmentOptions.filter(opt => opt !== optionToRemove);
+                setEquipmentOptions(updatedOptions);
+                saveEquipmentOptions(updatedOptions);
+            };
+
+            const prefillSampleData = () => {
+                const sampleItems = [
+                    {
+                        id: '1',
+                        name: 'Oxygen Tank',
+                        location: 'Truck',
+                        expirationDate: '2025-11-15',
+                        notes: 'Full tank, tested on 11/1',
+                        trackQuantity: false,
+                        quantity: null
+                    },
+                    {
+                        id: '2',
+                        name: 'Sterile Gauze Pads',
+                        location: 'Truck',
+                        expirationDate: '2026-03-20',
+                        notes: '4x4 inch',
+                        trackQuantity: true,
+                        quantity: 3
+                    },
+                    {
+                        id: '3',
+                        name: 'Epinephrine Auto-Injector',
+                        location: 'Storage',
+                        expirationDate: '2025-12-01',
+                        notes: '0.3mg dose',
+                        trackQuantity: true,
+                        quantity: 8
+                    },
+                    {
+                        id: '4',
+                        name: 'AED Battery',
+                        location: 'Truck',
+                        expirationDate: '2025-11-25',
+                        notes: 'Replaced last month',
+                        trackQuantity: false,
+                        quantity: null
+                    },
+                    {
+                        id: '5',
+                        name: 'IV Fluid Bags',
+                        location: 'Storage',
+                        expirationDate: '2025-11-10',
+                        notes: 'Normal Saline 1000ml',
+                        trackQuantity: true,
+                        quantity: 12
+                    },
+                    {
+                        id: '6',
+                        name: 'Nitrile Gloves',
+                        location: 'Truck',
+                        expirationDate: '2027-01-15',
+                        notes: 'Size Large',
+                        trackQuantity: true,
+                        quantity: 4
+                    }
+                ];
+
+                sampleItems.forEach(item => saveItem(item));
+                setItems(sampleItems);
+            };
+
+            const loadItems = () => {
+                try {
+                    const stored = localStorage.getItem('equipment-items');
+                    if (stored) {
+                        setItems(JSON.parse(stored));
+                    }
+                } catch (error) {
+                    console.log('No items found, starting fresh');
+                }
+            };
+
+            const saveAllItems = (itemsList) => {
+                try {
+                    localStorage.setItem('equipment-items', JSON.stringify(itemsList));
+                } catch (error) {
+                    console.error('Error saving items:', error);
+                }
+            };
+
+            const saveItem = (item) => {
+                const stored = localStorage.getItem('equipment-items');
+                const allItems = stored ? JSON.parse(stored) : [];
+                const index = allItems.findIndex(i => i.id === item.id);
+                
+                if (index >= 0) {
+                    allItems[index] = item;
+                } else {
+                    allItems.push(item);
+                }
+                
+                saveAllItems(allItems);
+            };
+
+            const handleAddItem = () => {
+                if (!newItem.name.trim()) return;
+                
+                const item = {
+                    ...newItem,
+                    id: Date.now().toString(),
+                    quantity: newItem.trackQuantity ? parseInt(newItem.quantity) || 1 : null
+                };
+                
+                const updatedItems = [...items, item];
+                setItems(updatedItems);
+                saveAllItems(updatedItems);
+                setNewItem({ name: '', location: 'Truck', expirationDate: '', notes: '', trackQuantity: false, quantity: 1 });
+                setShowAddForm(false);
+            };
+
+            const updateQuantity = (id, change) => {
+                const updatedItems = items.map(item => {
+                    if (item.id === id && item.trackQuantity) {
+                        return { ...item, quantity: Math.max(0, item.quantity + change) };
+                    }
+                    return item;
+                });
+                setItems(updatedItems);
+                saveAllItems(updatedItems);
+            };
+
+            const startEdit = (item) => {
+                setEditingId(item.id);
+                setNewItem({
+                    name: item.name,
+                    location: item.location,
+                    expirationDate: item.expirationDate,
+                    notes: item.notes,
+                    trackQuantity: item.trackQuantity,
+                    quantity: item.quantity || 1
+                });
+            };
+
+            const saveEdit = (id) => {
+                const updatedItems = items.map(item => {
+                    if (item.id === id) {
+                        return {
+                            ...item,
+                            name: newItem.name,
+                            location: newItem.location,
+                            expirationDate: newItem.expirationDate,
+                            notes: newItem.notes,
+                            trackQuantity: newItem.trackQuantity,
+                            quantity: newItem.trackQuantity ? parseInt(newItem.quantity) || 1 : null
+                        };
+                    }
+                    return item;
+                });
+                setItems(updatedItems);
+                saveAllItems(updatedItems);
+                setEditingId(null);
+                setNewItem({ name: '', location: 'Truck', expirationDate: '', notes: '', trackQuantity: false, quantity: 1 });
+            };
+
+            const cancelEdit = () => {
+                setEditingId(null);
+                setNewItem({ name: '', location: 'Truck', expirationDate: '', notes: '', trackQuantity: false, quantity: 1 });
+            };
+
+            const deleteItem = (id) => {
+                const updatedItems = items.filter(item => item.id !== id);
+                setItems(updatedItems);
+                saveAllItems(updatedItems);
+            };
+
+            const getDaysUntilExpiration = (expirationDate) => {
+                if (!expirationDate) return null;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const expDate = new Date(expirationDate);
+                expDate.setHours(0, 0, 0, 0);
+                const diffTime = expDate - today;
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                return diffDays;
+            };
+
+            const getAlerts = () => {
+                const alerts = [];
+                
+                const itemsToCheck = items.filter(item => {
+                    const matchesLocation = filterLocation === 'all' || item.location === filterLocation;
+                    return matchesLocation;
+                });
+                
+                itemsToCheck.forEach(item => {
+                    const days = getDaysUntilExpiration(item.expirationDate);
+                    
+                    if (days !== null && days < 0) {
+                        alerts.push({ type: 'expired', item: item.name, message: 'EXPIRED' });
+                    } else if (days !== null && days <= 10) {
+                        alerts.push({ type: 'expiring', item: item.name, message: `${days} days until expiration` });
+                    }
+                    
+                    if (item.trackQuantity && item.quantity < 5) {
+                        alerts.push({ type: 'low-stock', item: item.name, message: `Low stock: ${item.quantity} remaining` });
+                    }
+                });
+                
+                return alerts;
+            };
+
+            const generateAlertsList = () => {
+                const locationText = filterLocation === 'all' ? 'All Locations' : filterLocation;
+                let message = `FIREHOUSE EQUIPMENT ALERTS - ${locationText}\n\n`;
+                
+                const expiredAlerts = alerts.filter(a => a.type === 'expired');
+                const expiringAlerts = alerts.filter(a => a.type === 'expiring');
+                const lowStockAlerts = alerts.filter(a => a.type === 'low-stock');
+
+                if (expiredAlerts.length > 0) {
+                    message += 'EXPIRED:\n';
+                    expiredAlerts.forEach(alert => {
+                        message += `- ${alert.item}\n`;
+                    });
+                    message += '\n';
+                }
+
+                if (expiringAlerts.length > 0) {
+                    message += 'EXPIRING SOON:\n';
+                    expiringAlerts.forEach(alert => {
+                        message += `- ${alert.item} - ${alert.message}\n`;
+                    });
+                    message += '\n';
+                }
+
+                if (lowStockAlerts.length > 0) {
+                    message += 'LOW STOCK:\n';
+                    lowStockAlerts.forEach(alert => {
+                        message += `- ${alert.item} - ${alert.message}\n`;
+                    });
+                }
+
+                return message;
+            };
+
+            const filteredItems = items.filter(item => {
+                const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+                const matchesLocation = filterLocation === 'all' || item.location === filterLocation;
+                return matchesSearch && matchesLocation;
+            });
+
+            const alerts = getAlerts();
+
+            const ItemForm = ({ isEditing = false, itemId = null }) => (
+                <div className="bg-neutral-900 rounded-xl p-5 mb-4 border-2 border-red-600 shadow-2xl">
+                    <h3 className="font-black text-white mb-4 flex items-center gap-2 text-lg uppercase tracking-wide">
+                        <Icon icon="Flame" className="w-6 h-6 text-red-500" />
+                        {isEditing ? 'Edit Equipment' : 'Add New Equipment'}
+                    </h3>
+                    <div className="space-y-4">
+                        <div>
+                            <label className="block text-sm font-bold text-red-400 mb-2 uppercase tracking-wide">Equipment Name *</label>
+                            <select
+                                value={newItem.name}
+                                onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                                className="w-full px-4 py-3 bg-neutral-800 border-2 border-neutral-700 text-white rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                            >
+                                <option value="">Select equipment...</option>
+                                {equipmentOptions.map(option => (
+                                    <option key={option} value={option}>{option}</option>
+                                ))}
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label className="block text-sm font-bold text-red-400 mb-2 uppercase tracking-wide">Location</label>
+                            <select
+                                value={newItem.location}
+                                onChange={(e) => setNewItem({ ...newItem, location: e.target.value })}
+                                className="w-full px-4 py-3 bg-neutral-800 border-2 border-neutral-700 text-white rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                            >
+                                <option value="Truck">Truck</option>
+                                <option value="Storage">Storage</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-bold text-red-400 mb-2 uppercase tracking-wide">Expiration Date</label>
+                            <input
+                                type="date"
+                                value={newItem.expirationDate}
+                                onChange={(e) => setNewItem({ ...newItem, expirationDate: e.target.value })}
+                                className="w-full px-4 py-3 bg-neutral-800 border-2 border-neutral-700 text-white rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                            />
+                        </div>
+
+                        <textarea
+                            placeholder="Notes (optional)"
+                            value={newItem.notes}
+                            onChange={(e) => setNewItem({ ...newItem, notes: e.target.value })}
+                            rows="2"
+                            className="w-full px-4 py-3 bg-neutral-800 border-2 border-neutral-700 text-white placeholder-neutral-500 rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                        />
+
+                        <label className="flex items-center gap-3 cursor-pointer group">
+                            <input
+                                type="checkbox"
+                                checked={newItem.trackQuantity}
+                                onChange={(e) => setNewItem({ ...newItem, trackQuantity: e.target.checked })}
+                                className="w-5 h-5 text-red-600 bg-neutral-800 border-neutral-700 rounded focus:ring-2 focus:ring-red-500"
+                            />
+                            <span className="text-sm text-neutral-300 group-hover:text-white transition font-medium">Track quantity for this item</span>
+                        </label>
+
+                        {newItem.trackQuantity && (
+                            <input
+                                type="number"
+                                placeholder="Quantity"
+                                value={newItem.quantity}
+                                onChange={(e) => setNewItem({ ...newItem, quantity: e.target.value })}
+                                className="w-full px-4 py-3 bg-neutral-800 border-2 border-neutral-700 text-white placeholder-neutral-500 rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                            />
+                        )}
+                    </div>
+
+                    <div className="flex gap-3 mt-4">
+                        {isEditing ? (
+                            <>
+                                <button
+                                    onClick={() => saveEdit(itemId)}
+                                    className="flex-1 bg-red-600 text-white font-black py-3 rounded-lg hover:bg-red-700 transition shadow-lg flex items-center justify-center gap-2 uppercase tracking-wide"
+                                >
+                                    <Icon icon="Check" className="w-5 h-5" />
+                                    Save
+                                </button>
+                                <button
+                                    onClick={cancelEdit}
+                                    className="flex-1 bg-neutral-700 text-neutral-300 font-black py-3 rounded-lg hover:bg-neutral-600 transition uppercase tracking-wide"
+                                >
+                                    Cancel
+                                </button>
+                            </>
+                        ) : (
+                            <>
+                                <button
+                                    onClick={handleAddItem}
+                                    className="flex-1 bg-red-600 text-white font-black py-3 rounded-lg hover:bg-red-700 transition shadow-lg uppercase tracking-wide"
+                                >
+                                    Add
+                                </button>
+                                <button
+                                    onClick={() => setShowAddForm(false)}
+                                    className="flex-1 bg-neutral-700 text-neutral-300 font-black py-3 rounded-lg hover:bg-neutral-600 transition uppercase tracking-wide"
+                                >
+                                    Cancel
+                                </button>
+                            </>
+                        )}
+                    </div>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen bg-neutral-950 p-2 pb-20">
+                    <div className="max-w-full mx-auto">
+                        <div className="bg-neutral-900 rounded-xl shadow-2xl p-5 mb-4 border-2 border-red-600">
+                            <div className="flex items-center justify-between mb-5">
+                                <div className="flex items-center gap-3">
+                                    <div className="p-3 bg-red-600 rounded-lg shadow-lg">
+                                        <Icon icon="Flame" className="w-8 h-8 text-white" />
+                                    </div>
+                                    <div>
+                                        <h1 className="text-3xl font-black text-white uppercase tracking-tight">Equipment Tracker</h1>
+                                        <p className="text-xs text-red-400 uppercase tracking-wider font-bold">Firehouse Inventory</p>
+                                    </div>
+                                </div>
+                                <button
+                                    onClick={() => setShowEquipmentManager(!showEquipmentManager)}
+                                    className="p-3 text-neutral-400 hover:text-red-500 transition bg-neutral-800 rounded-lg hover:bg-neutral-700 border-2 border-neutral-700"
+                                    title="Manage equipment names"
+                                >
+                                    <Icon icon="Settings" className="w-6 h-6" />
+                                </button>
+                            </div>
+
+                            {showEquipmentManager && (
+                                <div className="bg-neutral-800 rounded-xl p-4 mb-5 border-2 border-neutral-700 shadow-lg">
+                                    <h3 className="font-black text-white mb-3 flex items-center gap-2 uppercase tracking-wide">
+                                        <Icon icon="Settings" className="w-5 h-5 text-red-500" />
+                                        Manage Equipment Names
+                                    </h3>
+                                    
+                                    <div className="flex gap-2 mb-4">
+                                        <input
+                                            type="text"
+                                            placeholder="New equipment name"
+                                            value={newEquipmentName}
+                                            onChange={(e) => setNewEquipmentName(e.target.value)}
+                                            onKeyPress={(e) => e.key === 'Enter' && addEquipmentOption()}
+                                            className="flex-1 px-4 py-2 bg-neutral-700 border-2 border-neutral-600 text-white placeholder-neutral-500 rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                                        />
+                                        <button
+                                            onClick={addEquipmentOption}
+                                            className="bg-red-600 text-white px-5 py-2 rounded-lg hover:bg-red-700 transition shadow-lg flex items-center gap-2 font-black uppercase tracking-wide"
+                                        >
+                                            <Icon icon="Plus" className="w-4 h-4" />
+                                            Add
+                                        </button>
+                                    </div>
+
+                                    <div className="space-y-2 max-h-60 overflow-y-auto">
+                                        {equipmentOptions.map(option => (
+                                            <div key={option} className="flex items-center justify-between bg-neutral-700 p-3 rounded-lg border-2 border-neutral-600 hover:border-red-500 transition group">
+                                                <span className="text-white font-medium">{option}</span>
+                                                <button
+                                                    onClick={() => removeEquipmentOption(option)}
+                                                    className="text-red-400 hover:text-red-300 transition opacity-0 group-hover:opacity-100"
+                                                >
+                                                    <Icon icon="X" className="w-4 h-4" />
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {alerts.length > 0 && (
+                                <div className="space-y-2 mb-5">
+                                    <div className="flex items-center justify-between mb-3">
+                                        <h3 className="text-sm font-black text-red-400 uppercase tracking-wider">Active Alerts</h3>
+                                        <button
+                                            onClick={() => setShowAlertsList(!showAlertsList)}
+                                            className="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 transition shadow-lg flex items-center gap-2 font-bold text-sm uppercase tracking-wide"
+                                        >
+                                            <Icon icon="MessageSquare" className="w-4 h-4" />
+                                            {showAlertsList ? 'Hide' : 'View'} List
+                                        </button>
+                                    </div>
+
+                                    {showAlertsList && (
+                                        <div className="bg-neutral-800 rounded-lg p-4 border-2 border-red-500 mb-3">
+                                            <div className="flex items-center justify-between mb-2">
+                                                <h4 className="text-sm font-black text-white uppercase tracking-wide">Copy Alert List</h4>
+                                                <button
+                                                    onClick={() => {
+                                                        navigator.clipboard.writeText(generateAlertsList());
+                                                        alert('Alert list copied to clipboard!');
+                                                    }}
+                                                    className="bg-red-600 text-white px-3 py-1 rounded text-xs font-bold hover:bg-red-700 transition uppercase"
+                                                >
+                                                    Copy
+                                                </button>
+                                            </div>
+                                            <pre className="text-neutral-300 text-sm whitespace-pre-wrap font-mono bg-neutral-900 p-3 rounded border border-neutral-700">
+                                                {generateAlertsList()}
+                                            </pre>
+                                        </div>
+                                    )}
+
+                                    {alerts.map((alert, idx) => (
+                                        <div
+                                            key={idx}
+                                            className={`rounded-lg p-4 border-2 shadow-lg ${
+                                                alert.type === 'expired' ? 'bg-red-900/30 border-red-500' :
+                                                alert.type === 'expiring' ? 'bg-orange-900/30 border-orange-500' :
+                                                'bg-yellow-900/30 border-yellow-500'
+                                            }`}
+                                        >
+                                            <div className="flex items-start gap-3">
+                                                <Icon icon="AlertCircle" className={`w-6 h-6 mt-0.5 ${
+                                                    alert.type === 'expired' ? 'text-red-400' :
+                                                    alert.type === 'expiring' ? 'text-orange-400' :
+                                                    'text-yellow-400'
+                                                }`} />
+                                                <div>
+                                                    <span className={`font-black text-lg ${
+                                                        alert.type === 'expired' ? 'text-red-300' :
+                                                        alert.type === 'expiring' ? 'text-orange-300' :
+                                                        'text-yellow-300'
+                                                    }`}>
+                                                        {alert.item}
+                                                    </span>
+                                                    <span className={`text-sm ml-2 font-bold ${
+                                                        alert.type === 'expired' ? 'text-red-400' :
+                                                        alert.type === 'expiring' ? 'text-orange-400' :
+                                                        'text-yellow-400'
+                                                    }`}>
+                                                        {alert.message}
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="relative mb-4">
+                                <Icon icon="Search" className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-neutral-500" />
+                                <input
+                                    type="text"
+                                    placeholder="Search equipment..."
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    className="w-full pl-12 pr-4 py-3 bg-neutral-800 border-2 border-neutral-700 text-white placeholder-neutral-500 rounded-lg focus:outline-none focus:border-red-500 transition font-medium"
+                                />
+                            </div>
+
+                            <div className="grid grid-cols-3 gap-2 mb-5">
+                                <button
+                                    onClick={() => setFilterLocation('all')}
+                                    className={`py-3 px-3 rounded-lg font-black transition shadow-lg uppercase tracking-wide flex items-center justify-center gap-2 ${
+                                        filterLocation === 'all'
+                                            ? 'bg-red-600 text-white'
+                                            : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700 border-2 border-neutral-700'
+                                    }`}
+                                >
+                                    All
+                                </button>
+                                <button
+                                    onClick={() => setFilterLocation('Truck')}
+                                    className={`py-3 px-3 rounded-lg font-black transition shadow-lg uppercase tracking-wide flex items-center justify-center gap-2 ${
+                                        filterLocation === 'Truck'
+                                            ? 'bg-red-600 text-white'
+                                            : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700 border-2 border-neutral-700'
+                                    }`}
+                                >
+                                    <Icon icon="Truck" className="w-5 h-5" />
+                                    Truck
+                                </button>
+                                <button
+                                    onClick={() => setFilterLocation('Storage')}
+                                    className={`py-3 px-3 rounded-lg font-black transition shadow-lg uppercase tracking-wide flex items-center justify-center gap-2 ${
+                                        filterLocation === 'Storage'
+                                            ? 'bg-red-600 text-white'
+                                            : 'bg-neutral-800 text-neutral-400 hover:bg-neutral-700 border-2 border-neutral-700'
+                                    }`}
+                                >
+                                    <Icon icon="Box" className="w-5 h-5" />
+                                    Storage
+                                </button>
+                            </div>
+
+                            {!showAddForm && !editingId && (
+                                <button
+                                    onClick={() => setShowAddForm(true)}
+                                    className="w-full bg-red-600 text-white font-black py-3 rounded-lg hover:bg-red-700 transition shadow-lg flex items-center justify-center gap-2 uppercase tracking-wide"
+                                >
+                                    <Icon icon="Plus" className="w-6 h-6" />
+                                    Add Equipment
+                                </button>
+                            )}
+
+                            {showAddForm && !editingId && <ItemForm />}
+                        </div>
+
+                        <div className="space-y-3">
+                            {filteredItems.length === 0 ? (
+                                <div className="bg-neutral-900 rounded-xl shadow-xl p-10 text-center border-2 border-neutral-800">
+                                    <Icon icon="Flame" className="w-16 h-16 text-neutral-700 mx-auto mb-3" />
+                                    <p className="text-neutral-500 text-lg font-bold">
+                                        {searchTerm || filterLocation !== 'all' ? 'No items match your filters' : 'No equipment added yet'}
+                                    </p>
+                                </div>
+                            ) : (
+                                filteredItems.map(item => {
+                                    const days = getDaysUntilExpiration(item.expirationDate);
+                                    const isExpired = days !== null && days < 0;
+                                    const isExpiringSoon = days !== null && days >= 0 && days <= 10;
+                                    const isLowStock = item.trackQuantity && item.quantity < 5;
+
+                                    if (editingId === item.id) {
+                                        return <ItemForm key={item.id} isEditing={true} itemId={item.id} />;
+                                    }
+
+                                    return (
+                                        <div
+                                            key={item.id}
+                                            className={`bg-neutral-900 rounded-xl shadow-xl p-5 border-2 transition hover:shadow-2xl ${
+                                                isExpired ? 'border-red-500' :
+                                                isExpiringSoon ? 'border-orange-500' :
+                                                isLowStock ? 'border-yellow-500' : 'border-neutral-800'
+                                            }`}
+                                        >
+                                            <div className="flex items-start justify-between mb-4">
+                                                <div className="flex-1">
+                                                    <h3 className="text-xl font-black text-white mb-2 uppercase tracking-wide">{item.name}</h3>
+                                                    
+                                                    <div className="flex items-center gap-2 mb-2">
+                                                        <div className="flex items-center gap-2 px-3 py-1 bg-neutral-800 rounded-lg border-2 border-neutral-700">
+                                                            <Icon icon="MapPin" className="w-4 h-4 text-red-500" />
+                                                            <span className="text-sm text-neutral-300 font-bold uppercase">{item.location}</span>
+                                                        </div>
+                                                    </div>
+
+                                                    {item.expirationDate && (
+                                                        <div className="flex items-center gap-2 mb-2">
+                                                            <Icon icon="Calendar" className="w-4 h-4 text-neutral-500" />
+                                                            <span className={`text-sm font-bold ${
+                                                                isExpired ? 'text-red-400' :
+                                                                isExpiringSoon ? 'text-orange-400' :
+                                                                'text-neutral-400'
+                                                            }`}>
+                                                                {isExpired ? 'EXPIRED' :
+                                                                 isExpiringSoon ? `Expires in ${days} days` :
+                                                                 `Expires ${new Date(item.expirationDate).toLocaleDateString()}`}
+                                                            </span>
+                                                        </div>
+                                                    )}
+
+                                                    {item.notes && (
+                                                        <div className="flex items-start gap-2 mt-3 p-3 bg-neutral-800 rounded-lg border-2 border-neutral-700">
+                                                            <Icon icon="FileText" className="w-4 h-4 text-neutral-500 mt-0.5" />
+                                                            <span className="text-sm text-neutral-300 flex-1 font-medium">{item.notes}</span>
+                                                        </div>
+                                                    )}
+                                                </div>
+
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => startEdit(item)}
+                                                        className="text-neutral-500 hover:text-red-500 transition p-2 bg-neutral-800 rounded-lg hover:bg-neutral-700 border-2 border-neutral-700"
+                                                    >
+                                                        <Icon icon="Edit2" className="w-5 h-5" />
+                                                    </button>
+                                                    <button
+                                                        onClick={() => deleteItem(item.id)}
+                                                        className="text-neutral-500 hover:text-red-500 transition p-2 bg-neutral-800 rounded-lg hover:bg-neutral-700 border-2 border-neutral-700"
+                                                    >
+                                                        <Icon icon="X" className="w-5 h-5" />
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            {item.trackQuantity && (
+                                                <div className="bg-neutral-800 rounded-lg p-4 border-2 border-neutral-700">
+                                                    <div className="flex items-center justify-between mb-3">
+                                                        <span className="font-black text-neutral-300 uppercase tracking-wide">Quantity</span>
+                                                        <span className={`text-4xl font-black ${
+                                                            isLowStock ? 'text-yellow-400' : 'text-red-500'
+                                                        }`}>
+                                                            {item.quantity}
+                                                        </span>
+                                                    </div>
+                                                    <div className="grid grid-cols-2 gap-3">
+                                                        <button
+                                                            onClick={() => updateQuantity(item.id, -1)}
+                                                            className="bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 transition font-black shadow-lg"
+                                                        >
+                                                            <Icon icon="Minus" className="w-6 h-6 mx-auto" />
+                                                        </button>
+                                                        <button
+                                                            onClick={() => updateQuantity(item.id, 1)}
+                                                            className="bg-red-600 text-white py-3 rounded-lg hover:bg-red-700 transition font-black shadow-lg"
+                                                        >
+                                                            <Icon icon="Plus" className="w-6 h-6 mx-auto" />
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<EquipmentTracker />, document.getElementById('root'));
+    </script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/service-worker.js').catch(err => {
+      console.warn('Service worker registration failed:', err);
+    });
+  });
+}
+</script></body>
+</html>
